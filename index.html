@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Color Blast - Pro Shooter</title>
+    <style>
+        body { margin: 0; background: #111; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: sans-serif; overflow: hidden; }
+        canvas { background: #222; border: 2px solid #444; cursor: none; } /* Хулганы сумыг нуусан */
+    </style>
+</head>
+<body>
+    <div style="position: absolute; top: 20px; font-size: 24px;">Оноо: <span id="s">0</span></div>
+    <canvas id="c" width="800" height="400"></canvas>
+
+<script>
+    const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+    const colors = ['red', 'lime', 'dodgerblue', 'yellow'];
+    let balls = [], projectiles = [], score = 0, nextColor = colors[0], timer = 0;
+    let mx = 400, my = 200; // Хулганы байршил хадгалах
+
+    function spawn() {
+        if (++timer % 60 === 0) balls.push({ x: 0, y: 100, color: colors[Math.floor(Math.random() * 4)] });
+    }
+
+    // Хулганы хөдөлгөөнийг бүртгэх
+    canvas.onmousemove = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mx = e.clientX - rect.left;
+        my = e.clientY - rect.top;
+    };
+
+    function update() {
+        ctx.clearRect(0, 0, 800, 400);
+        spawn();
+
+        // 1. Зам дээрх бөмбөгнүүд
+        balls.forEach((b, i) => {
+            b.x += 1.5;
+            ctx.beginPath(); ctx.arc(b.x, b.y, 15, 0, 7); ctx.fillStyle = b.color; ctx.fill();
+            if (b.x > 800) balls.splice(i, 1);
+        });
+
+        // 2. БУУДАГЧ БА ЧИГЛҮҮЛЭГЧ (Шинэ хэсэг)
+        const angle = Math.atan2(my - 370, mx - 400);
+        
+        // Чиглүүлэгч зураас (Aiming Line)
+        ctx.setLineDash([5, 15]); // Тасархай зураас
+        ctx.beginPath();
+        ctx.moveTo(400, 370);
+        ctx.lineTo(400 + Math.cos(angle) * 100, 370 + Math.sin(angle) * 100);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.stroke();
+        ctx.setLineDash([]); // Буцааж хэвийн болгох
+
+        // Бууны ам (Barrel)
+        ctx.save();
+        ctx.translate(400, 370);
+        ctx.rotate(angle);
+        ctx.fillStyle = "#555";
+        ctx.fillRect(0, -10, 40, 20); // Бууны хошуу
+        ctx.restore();
+
+        // Үндсэн бөмбөг (Shooter Body)
+        ctx.beginPath(); ctx.arc(400, 370, 20, 0, 7); ctx.fillStyle = nextColor; ctx.fill();
+        ctx.strokeStyle = "white"; ctx.stroke();
+
+        // 3. Буудсан сумууд
+        projectiles.forEach((p, pi) => {
+            p.x += p.vx; p.y += p.vy;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.fillStyle = p.color; ctx.fill();
+
+            balls.forEach((b, bi) => {
+                if (Math.hypot(p.x - b.x, p.y - b.y) < 23) {
+                    if (p.color === b.color) { 
+                        balls.splice(bi, 1); 
+                        document.getElementById('s').innerText = ++score; 
+                    }
+                    projectiles.splice(pi, 1);
+                }
+            });
+            if (p.y < 0 || p.x < 0 || p.x > 800) projectiles.splice(pi, 1);
+        });
+
+        requestAnimationFrame(update);
+    }
+
+    canvas.onclick = () => {
+        const angle = Math.atan2(my - 370, mx - 400);
+        projectiles.push({ x: 400, y: 370, vx: Math.cos(angle) * 10, vy: Math.sin(angle) * 10, color: nextColor });
+        nextColor = colors[Math.floor(Math.random() * 4)];
+    };
+
+    update();
+</script>
+</body>
+</html>
